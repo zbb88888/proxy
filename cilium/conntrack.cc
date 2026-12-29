@@ -42,6 +42,8 @@ PACKED_STRUCT(struct IPv6CtTuple {
   __be16 sport;
   __u8 nexthdr;
   __u8 flags;
+  __u16 __pad;
+  __u32 vni;
 });
 
 PACKED_STRUCT(struct IPv4CtTuple {
@@ -51,6 +53,8 @@ PACKED_STRUCT(struct IPv4CtTuple {
   __be16 sport;
   __u8 nexthdr;
   __u8 flags;
+  __u16 __pad;
+  __u32 vni;
 });
 
 struct CtEntry {
@@ -125,6 +129,8 @@ uint32_t CtMap::lookupSrcIdentity(const Network::Address::Ip* sip, const Network
     key4.dport = htons(dip->port());
     key4.nexthdr = 6;                                // TCP only for now
     key4.flags = ingress ? TUPLE_F_IN : TUPLE_F_OUT; // also reversed
+    // Native-vpc L7 policy is rejected by the agent; zero is the unscoped key.
+    key4.vni = 0;
 
     ENVOY_LOG(trace,
               "cilium.bpf_metadata: Looking up key: {:x}, {:x}, {:x}, {:x}, "
@@ -141,6 +147,8 @@ uint32_t CtMap::lookupSrcIdentity(const Network::Address::Ip* sip, const Network
     key6.dport = htons(dip->port());
     key6.nexthdr = 6; // TCP only for now
     key6.flags = ingress ? TUPLE_F_IN : TUPLE_F_OUT;
+    // Native-vpc L7 policy is rejected by the agent; zero is the unscoped key.
+    key6.vni = 0;
   } else {
     ENVOY_LOG(info, "cilium.bpf_metadata: Address type mismatch: Source: {}, Dest: {}",
               sip->addressAsString(), dip->addressAsString());
